@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest List</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 20px; background:#f5f6f8; color:#20242b; font-family:Arial,Helvetica,sans-serif; }
+  .container { max-width:800px; margin:0 auto; background:#fff; border:1px solid #e6e8ec; border-radius:14px; padding:28px; box-shadow:0 8px 24px rgba(20,30,50,.05); }
+  h1 { margin:0 0 6px; font-size:26px; }
+  .subtitle { margin:0 0 24px; color:#69717d; font-size:14px; }
+  .search-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .search-heading strong { font-size:14px; }
+  button { cursor:pointer; font:inherit; }
+  .add-btn { border:1px solid #526ee8; color:#405bd0; background:#fff; border-radius:8px; padding:9px 12px; font-size:13px; font-weight:600; }
+  .add-btn:hover { background:#f2f4ff; }
+  .clear-all-btn { border:1px solid #e1e5eb; color:#5f6875; background:#fff; border-radius:8px; padding:9px 12px; font-size:13px; font-weight:600; }
+  .clear-all-btn:hover { background:#f7f8fa; }
+  .add-guest-btn { border:1px solid #21834b; color:#21834b; background:#fff; border-radius:8px; padding:9px 12px; font-size:13px; font-weight:600; }
+  .add-guest-btn:hover { background:#effaf3; }
+  .edit-btn { border:1px solid #d9dee6; background:#fff; color:#465160; border-radius:7px; padding:6px 10px; font-size:12px; }
+  .edit-btn:hover { background:#f4f6f8; }
+  .checkin-btn { border:1px solid #21834b; background:#21834b; color:#fff; border-radius:7px; padding:7px 10px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .checkin-btn:hover { background:#176b3b; }
+  .checked-badge { display:inline-block; padding:5px 9px; border-radius:20px; background:#eaf7ef; color:#21834b; font-size:12px; font-weight:600; white-space:nowrap; }
+  .reset-checkins-btn { border:1px solid #d97706; color:#a65308; background:#fff; border-radius:8px; padding:9px 12px; font-size:13px; font-weight:600; }
+  .reset-checkins-btn:hover { background:#fff7ed; }
+  .checkin-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; padding:13px 14px; border:1px solid #e6e8ec; border-radius:9px; background:#fafbfc; color:#465160; font-size:13px; }
+  .checkin-summary strong { color:#21834b; }
+  .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(20,28,40,.42); z-index:10; padding:20px; align-items:center; justify-content:center; }
+  .modal-backdrop.open { display:flex; }
+  .modal { width:min(100%,420px); background:#fff; border-radius:14px; padding:24px; box-shadow:0 18px 60px rgba(0,0,0,.18); }
+  .modal h2 { margin:0 0 18px; font-size:20px; }
+  .form-field { margin-bottom:14px; }
+  .form-field label { display:block; margin-bottom:6px; font-size:13px; font-weight:600; color:#465160; }
+  .form-field input, .form-field select { width:100%; padding:11px 12px; border:1px solid #d9dee6; border-radius:8px; font:inherit; font-size:14px; background:#fff; }
+  .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+  .cancel-btn { border:1px solid #d9dee6; background:#fff; border-radius:8px; padding:10px 14px; color:#465160; }
+  .save-btn { border:1px solid #526ee8; background:#526ee8; color:#fff; border-radius:8px; padding:10px 14px; font-weight:600; }
+  .row-clear-btn { height:38px; padding:0 11px; border:1px solid #e1e5eb; background:#fff; border-radius:8px; color:#657080; font-size:12px; font-weight:600; white-space:nowrap; }
+  .row-clear-btn:hover { background:#f7f8fa; color:#303946; }
+  .search-list { display:grid; gap:9px; margin-bottom:18px; }
+  .search-row { display:flex; align-items:center; gap:8px; }
+  .search-box { position:relative; flex:1; }
+  .search-box span { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#7b8491; font-size:18px; }
+  input { width:100%; padding:12px 14px 12px 40px; border:1px solid #d9dee6; border-radius:9px; font-size:14px; outline:none; }
+  input:focus { border-color:#526ee8; box-shadow:0 0 0 3px rgba(82,110,232,.12); }
+  .remove-btn { width:38px; height:38px; border:1px solid #e1e5eb; background:#fff; border-radius:8px; color:#77808c; font-size:20px; line-height:1; }
+  .remove-btn:hover { background:#fff3f2; color:#c33; border-color:#f1c8c5; }
+  .hint { color:#7b8491; font-size:12px; margin:-7px 0 18px; }
+  .summary { display:flex; justify-content:space-between; gap:12px; margin:0 0 12px; color:#69717d; font-size:13px; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; text-align:left; }
+  th { padding:12px 14px; background:#f7f8fa; color:#69717d; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  td { padding:15px 14px; border-bottom:1px solid #edf0f3; font-size:14px; }
+  tbody tr:last-child td { border-bottom:0; }
+  .status { display:inline-block; padding:5px 9px; border-radius:20px; font-size:12px; background:#eaf7ef; color:#21834b; }
+  .empty { display:none; text-align:center; padding:32px 12px; color:#7b8491; font-size:14px; }
+  @media(max-width:520px) { body{padding:18px 12px} .container{padding:20px 14px} h1{font-size:23px} th,td{padding:12px 10px} .search-heading{align-items:flex-start} }
+</style>
+</head>
+<body>
+<main class="container">
+  <h1>Guest List</h1>
+  <p class="subtitle">Search the 115 guest records and find their assigned table.</p>
+
+  <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
+    <button class="add-guest-btn" id="addGuestBtn" type="button">＋ Add Guest</button>
+  </div>
+  <div class="search-heading">
+    <strong>Search guests</strong>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="clear-all-btn" id="clearAllBtn" type="button">Clear All</button>
+      <button class="add-btn" id="addSearchBtn" type="button">＋ Add Search Bar</button>
+    </div>
+  </div>
+  <div class="search-list" id="searchList">
+    <div class="search-row">
+      <div class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search guest name..." aria-label="Search guest name"></div>
+    </div>
+  </div>
+  <p class="hint">Add up to 5 search bars. Results show guests matching any of your searches.</p>
+
+  <div class="checkin-summary">
+    <span>Checked in: <strong id="checkedInCount">0</strong> / <span id="totalGuestCount">115</span></span>
+    <button class="reset-checkins-btn" id="resetCheckinsBtn" type="button">↻ Reset Check-ins</button>
+  </div>
+  <div class="summary">
+    <span id="resultCount">115 guests</span>
+    <span>Guest records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Guest name</th><th>Table number</th><th>Check-in status</th><th>Action</th></tr></thead>
+      <tbody id="guestRows"></tbody>
+    </table>
+    <div class="empty" id="emptyState">No matching guests found. Try another name or search term.</div>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="guestModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <form class="modal" id="guestForm">
+    <h2 id="modalTitle">Add Guest</h2>
+    <div class="form-field">
+      <label for="guestName">Guest name</label>
+      <input id="guestName" name="guestName" type="text" maxlength="100" placeholder="Enter guest name" required>
+    </div>
+    <div class="form-field">
+      <label for="guestTable">Table number</label>
+      <select id="guestTable" name="guestTable" required>
+        <option value="">Select table</option>
+        <option>TABLE 1</option><option>TABLE 2</option><option>TABLE 3</option><option>TABLE 4</option>
+        <option>TABLE 5</option><option>TABLE 6</option><option>TABLE 7</option><option>TABLE 8</option>
+        <option>TABLE 9</option><option>TABLE 10</option><option>TABLE 11</option><option>TABLE 12</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel-btn" id="cancelGuestBtn" type="button">Cancel</button>
+      <button class="save-btn" type="submit">Save Guest</button>
+    </div>
+  </form>
+</div>
+<script>
+const guests = [{"number": 1, "name": "Abie Gonzaga", "table": "TABLE 4"}, {"number": 2, "name": "Adrianne Manabat", "table": "TABLE 7"}, {"number": 3, "name": "Alberto Cadiente", "table": "TABLE 1"}, {"number": 4, "name": "Aldrei Poyaoan", "table": "TABLE 3"}, {"number": 5, "name": "Alexa Mae Silvestre", "table": "TABLE 6"}, {"number": 6, "name": "Altea Zausa", "table": "TABLE 10"}, {"number": 7, "name": "Angel Lanuza", "table": "TABLE 8"}, {"number": 8, "name": "Angelica Castaneda", "table": "TABLE 7"}, {"number": 9, "name": "Ashanti Matalog", "table": "TABLE 10"}, {"number": 10, "name": "Ashley Rochelle Bodegas", "table": "TABLE 9"}, {"number": 11, "name": "Atheena Cadiente", "table": "TABLE 3"}, {"number": 12, "name": "Atheena Cassandra Gonzaga", "table": "TABLE 4"}, {"number": 13, "name": "Aubrei George Narag", "table": "TABLE 7"}, {"number": 14, "name": "Austine Maurice Dy Tioco", "table": "TABLE 2"}, {"number": 15, "name": "Bea Micua", "table": "TABLE 8"}, {"number": 16, "name": "Beth Garing", "table": "TABLE 12"}, {"number": 17, "name": "Bonbon Evo Ongpauco", "table": "TABLE 9"}, {"number": 18, "name": "Ceanna Acosta", "table": "TABLE 10"}, {"number": 19, "name": "Charlee Joy Moreno", "table": "TABLE 6"}, {"number": 20, "name": "Chrisjohn Paul Angelo Reyes", "table": "TABLE 1"}, {"number": 21, "name": "Cindy Lazatin", "table": "TABLE 2"}, {"number": 22, "name": "Cyrus  Adrian Perez", "table": "TABLE 7"}, {"number": 23, "name": "Cyrus Adrian Durian", "table": "TABLE 10"}, {"number": 24, "name": "Dhey Garcia", "table": "TABLE 11"}, {"number": 25, "name": "Dianne Delos Reyes", "table": "TABLE 10"}, {"number": 26, "name": "Disney Garcia", "table": "TABLE 11"}, {"number": 27, "name": "Elena Padua", "table": "TABLE 5"}, {"number": 28, "name": "Ellain Sadullo", "table": "TABLE 10"}, {"number": 29, "name": "Emie Velaquez", "table": "TABLE 5"}, {"number": 30, "name": "Fanchette Lhei Reyes", "table": "TABLE 1"}, {"number": 31, "name": "Ferdinand Santos", "table": "TABLE 6"}, {"number": 32, "name": "Giana Mae Ballad", "table": "TABLE 4"}, {"number": 33, "name": "Glenda Reyes", "table": "TABLE 5"}, {"number": 34, "name": "Hannquel Jkim Vallo", "table": "TABLE 3"}, {"number": 35, "name": "Henzerine Ong", "table": "TABLE 7"}, {"number": 36, "name": "Jamaica Orias", "table": "TABLE 3"}, {"number": 37, "name": "Jamela Parane", "table": "TABLE 6"}, {"number": 38, "name": "Jamilla Myka Manlangit", "table": "TABLE 6"}, {"number": 39, "name": "Janelle Banuelos", "table": "TABLE 6"}, {"number": 40, "name": "Jeffrey Bonon", "table": "TABLE 1"}, {"number": 41, "name": "Jennica Kim Miña", "table": "TABLE 8"}, {"number": 42, "name": "Jennifer Medino", "table": "TABLE 9"}, {"number": 43, "name": "Jhaysis Maureen Nicolas", "table": "TABLE 9"}, {"number": 44, "name": "Jimmy Aoay", "table": "TABLE 3"}, {"number": 45, "name": "Jocelyn Boñon", "table": "TABLE 3"}, {"number": 46, "name": "Jomar Reyes", "table": "TABLE 12"}, {"number": 47, "name": "Kap Fluride Casaje", "table": "TABLE 11"}, {"number": 48, "name": "Kap Ramon Veloso", "table": "TABLE 11"}, {"number": 49, "name": "Karen De Leon Basco", "table": "TABLE 1"}, {"number": 50, "name": "Kate Marienel Garcia", "table": "TABLE 10"}, {"number": 51, "name": "Kate Terencio", "table": "TABLE 2"}, {"number": 52, "name": "Kathleen Villavicencio", "table": "TABLE 7"}, {"number": 53, "name": "Kaye Ashley Colastre", "table": "TABLE 6"}, {"number": 54, "name": "Kenneth Rosales", "table": "TABLE 8"}, {"number": 55, "name": "Khimberly Khate Gumila", "table": "TABLE 9"}, {"number": 56, "name": "Kiel Brent Garbosa", "table": "TABLE 9"}, {"number": 57, "name": "Kisha Eunice Manalang", "table": "TABLE 7"}, {"number": 58, "name": "Kobe Maurine Dy Tioco", "table": "TABLE 2"}, {"number": 59, "name": "Liane Daphne Topacio", "table": "TABLE 9"}, {"number": 60, "name": "Lito Yano", "table": "TABLE 12"}, {"number": 61, "name": "Lois Livuel Marquez", "table": "TABLE 6"}, {"number": 62, "name": "Lolet Topacio", "table": "TABLE 8"}, {"number": 63, "name": "Lorraine De Leon", "table": "TABLE 3"}, {"number": 64, "name": "Lyka Macasio", "table": "TABLE 9"}, {"number": 65, "name": "Madelyn Dy Tioco", "table": "TABLE 2"}, {"number": 66, "name": "Malkah Dara Eusebio", "table": "TABLE 6"}, {"number": 67, "name": "Maria Sabrina Loreto", "table": "TABLE 8"}, {"number": 68, "name": "Maricel Arsolon", "table": "TABLE 5"}, {"number": 69, "name": "Marie Gonzaga", "table": "TABLE 4"}, {"number": 70, "name": "Mark Johann Reyes", "table": "TABLE 12"}, {"number": 71, "name": "Mark Roven Reyes", "table": "TABLE 2"}, {"number": 72, "name": "Marry Beth Batayo", "table": "TABLE 2"}, {"number": 73, "name": "Mary Ann Yara", "table": "TABLE 3"}, {"number": 74, "name": "Melissa Reyes", "table": "TABLE 8"}, {"number": 75, "name": "Michael John Zablan", "table": "TABLE 7"}, {"number": 76, "name": "Mila Reyes", "table": "TABLE 12"}, {"number": 77, "name": "Mrs. Anabelle Batac", "table": "TABLE 4"}, {"number": 78, "name": "Mrs. Debbie Jacinto", "table": "TABLE 4"}, {"number": 79, "name": "Mrs. Elaine Flores", "table": "TABLE 4"}, {"number": 80, "name": "Ms. Divina Dela Rosa", "table": "TABLE 4"}, {"number": 81, "name": "Ms. Evelyn Castillo", "table": "TABLE 4"}, {"number": 82, "name": "Nelia Poyaoan", "table": "TABLE 3"}, {"number": 83, "name": "Nely Reyes", "table": "TABLE 1"}, {"number": 84, "name": "Nico Gerald Casillano", "table": "TABLE 8"}, {"number": 85, "name": "Ninang Alice Balboa", "table": "TABLE 11"}, {"number": 86, "name": "Ninang Bing Razon", "table": "TABLE 11"}, {"number": 87, "name": "Ninang Leah Veloria", "table": "TABLE 8"}, {"number": 88, "name": "Ninang Marlyn Ignacio", "table": "TABLE 11"}, {"number": 89, "name": "Ninong Rocky Alpa", "table": "TABLE 11"}, {"number": 90, "name": "Noel Angelo Bacani", "table": "TABLE 9"}, {"number": 91, "name": "Paul Gabriel MIguel", "table": "TABLE 12"}, {"number": 92, "name": "Pen Garcia", "table": "TABLE 11"}, {"number": 93, "name": "Prince Jary Mendoza", "table": "TABLE 7"}, {"number": 94, "name": "Reine Rizza Timog", "table": "TABLE 7"}, {"number": 95, "name": "Rhein Justine Gonzaga", "table": "TABLE 8"}, {"number": 96, "name": "Rhian Angela Limbauan", "table": "TABLE 10"}, {"number": 97, "name": "Rhoda Labis", "table": "TABLE 3"}, {"number": 98, "name": "Rhyle Cristian Remigio", "table": "TABLE 6"}, {"number": 99, "name": "Rovic Franz Angelyka Reyes", "table": "TABLE 1"}, {"number": 100, "name": "Sandy Reyes", "table": "TABLE 12"}, {"number": 101, "name": "Savannah Villablanca", "table": "TABLE 10"}, {"number": 102, "name": "Sophia Janel Seldora", "table": "TABLE 10"}, {"number": 103, "name": "Tita Josephine Diaz", "table": "TABLE 11"}, {"number": 104, "name": "Tito Dante Reyes", "table": "TABLE 5"}, {"number": 105, "name": "Tito Gilson Buduan", "table": "TABLE 5"}, {"number": 106, "name": "Tito John Reyes", "table": "TABLE 12"}, {"number": 107, "name": "Tito Kristian Cadiente", "table": "TABLE 5"}, {"number": 108, "name": "Tito Niel Cadiente", "table": "TABLE 5"}, {"number": 109, "name": "Tito Rodel Asibto", "table": "TABLE 5"}, {"number": 110, "name": "Vec Velasquez", "table": "TABLE 5"}, {"number": 111, "name": "Vincent Elijah Miguel", "table": "TABLE 12"}, {"number": 112, "name": "Whey Obrar", "table": "TABLE 9"}, {"number": 113, "name": "Wyne Markus Reyes", "table": "TABLE 1"}, {"number": 114, "name": "Zachary Benedict Gonzaga", "table": "TABLE 4"}, {"number": 115, "name": "Zeena Bianca Reyes", "table": "TABLE 1"}];
+
+const STORAGE_KEY = "guestListRecords_v1";
+let editingGuestNumber = null;
+try {
+  const savedGuests = localStorage.getItem(STORAGE_KEY);
+  if (savedGuests) {
+    const parsed = JSON.parse(savedGuests);
+    if (Array.isArray(parsed)) guests.splice(0, guests.length, ...parsed);
+  }
+} catch (error) { console.warn("Could not load saved guest changes.", error); }
+
+const guestModal = document.getElementById("guestModal");
+const guestForm = document.getElementById("guestForm");
+const guestNameInput = document.getElementById("guestName");
+const guestTableInput = document.getElementById("guestTable");
+const modalTitle = document.getElementById("modalTitle");
+const addGuestBtn = document.getElementById("addGuestBtn");
+const cancelGuestBtn = document.getElementById("cancelGuestBtn");
+const searchList = document.getElementById("searchList");
+const addSearchBtn = document.getElementById("addSearchBtn");
+const clearAllBtn = document.getElementById("clearAllBtn");
+const guestRows = document.getElementById("guestRows");
+const resultCount = document.getElementById("resultCount");
+const emptyState = document.getElementById("emptyState");
+const MAX_SEARCHES = 5;
+const CHECKIN_STORAGE_KEY = "guestListCheckins_v1";
+let checkIns = {};
+try {
+  const savedCheckIns = localStorage.getItem(CHECKIN_STORAGE_KEY);
+  if (savedCheckIns) checkIns = JSON.parse(savedCheckIns) || {};
+} catch (error) { console.warn("Could not load check-in records.", error); }
+const checkedInCount = document.getElementById("checkedInCount");
+const totalGuestCount = document.getElementById("totalGuestCount");
+const resetCheckinsBtn = document.getElementById("resetCheckinsBtn");
+
+function getSearchTerms() {
+  return [...searchList.querySelectorAll("input")]
+    .map(input => input.value.trim().toLowerCase())
+    .filter(term => term.length >= 1);
+}
+
+function renderGuests() {
+  const terms = getSearchTerms();
+  const filtered = terms.length
+    ? guests.filter(guest => terms.some(term => guest.name.toLowerCase().includes(term)))
+    : guests;
+
+  guestRows.innerHTML = "";
+  filtered.forEach(guest => {
+    const row = document.createElement("tr");
+    [guest.number, guest.name, guest.table].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+    const checkinCell = document.createElement("td");
+    if (checkIns[guest.number]) {
+      const badge = document.createElement("span");
+      badge.className = "checked-badge";
+      badge.textContent = "✓ Checked In";
+      badge.title = `Checked in ${new Date(checkIns[guest.number]).toLocaleString()}`;
+      checkinCell.appendChild(badge);
+    } else {
+      const checkinButton = document.createElement("button");
+      checkinButton.type = "button";
+      checkinButton.className = "checkin-btn";
+      checkinButton.textContent = "Check In";
+      checkinButton.addEventListener("click", () => checkInGuest(guest.number));
+      checkinCell.appendChild(checkinButton);
+    }
+    row.appendChild(checkinCell);
+
+    const actionCell = document.createElement("td");
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "edit-btn";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => openEditGuest(guest.number));
+    actionCell.appendChild(editButton);
+    row.appendChild(actionCell);
+    guestRows.appendChild(row);
+  });
+
+  resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "guest" : "guests"}`;
+  emptyState.style.display = filtered.length ? "none" : "block";
+  const count = Object.keys(checkIns).filter(number => guests.some(guest => String(guest.number) === String(number))).length;
+  checkedInCount.textContent = count;
+  totalGuestCount.textContent = guests.length;
+}
+
+
+function saveCheckIns() {
+  try { localStorage.setItem(CHECKIN_STORAGE_KEY, JSON.stringify(checkIns)); }
+  catch (error) { alert("Check-in record could not be saved in this browser."); }
+}
+
+function checkInGuest(number) {
+  if (checkIns[number]) return;
+  checkIns[number] = new Date().toISOString();
+  saveCheckIns();
+  renderGuests();
+}
+
+resetCheckinsBtn.addEventListener("click", () => {
+  const count = Object.keys(checkIns).length;
+  if (!count) {
+    alert("There are no check-in records to reset.");
+    return;
+  }
+  if (!confirm(`Reset all ${count} check-in record(s)? This will mark all guests as not checked in. Guest names and table assignments will remain unchanged.`)) return;
+  checkIns = {};
+  saveCheckIns();
+  renderGuests();
+});
+
+function saveGuestRecords() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(guests)); }
+  catch (error) { alert("Your changes could not be saved in this browser."); }
+}
+
+function openAddGuest() {
+  editingGuestNumber = null;
+  guestForm.reset();
+  modalTitle.textContent = "Add Guest";
+  guestModal.querySelector(".save-btn").textContent = "Add Guest";
+  guestModal.classList.add("open");
+  guestNameInput.focus();
+}
+
+function openEditGuest(number) {
+  const guest = guests.find(item => item.number === number);
+  if (!guest) return;
+  editingGuestNumber = number;
+  guestNameInput.value = guest.name;
+  guestTableInput.value = guest.table;
+  modalTitle.textContent = "Edit Guest";
+  guestModal.querySelector(".save-btn").textContent = "Save Changes";
+  guestModal.classList.add("open");
+  guestNameInput.focus();
+}
+
+function closeGuestModal() {
+  guestModal.classList.remove("open");
+  guestForm.reset();
+  editingGuestNumber = null;
+}
+
+addGuestBtn.addEventListener("click", openAddGuest);
+cancelGuestBtn.addEventListener("click", closeGuestModal);
+guestModal.addEventListener("click", event => {
+  if (event.target === guestModal) closeGuestModal();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && guestModal.classList.contains("open")) closeGuestModal();
+});
+guestForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const name = guestNameInput.value.trim().replace(/\s+/g, " ");
+  const table = guestTableInput.value;
+  if (!name || !table) return;
+
+  if (editingGuestNumber !== null) {
+    const guest = guests.find(item => item.number === editingGuestNumber);
+    if (guest) { guest.name = name; guest.table = table; }
+  } else {
+    const nextNumber = guests.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0) + 1;
+    guests.push({ number: nextNumber, name, table });
+  }
+  saveGuestRecords();
+  closeGuestModal();
+  renderGuests();
+});
+
+function updateSearchControls() {
+  const rows = [...searchList.querySelectorAll(".search-row")];
+  rows.forEach((row, index) => {
+    const input = row.querySelector("input");
+
+    let clearBtn = row.querySelector(".row-clear-btn");
+    if (!clearBtn) {
+      clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "row-clear-btn";
+      clearBtn.textContent = "Clear";
+      clearBtn.setAttribute("aria-label", "Clear this search bar");
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        renderGuests();
+        input.focus();
+      });
+      row.appendChild(clearBtn);
+    }
+
+    let removeBtn = row.querySelector(".remove-btn");
+    if (index > 0 && !removeBtn) {
+      removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "remove-btn";
+      removeBtn.setAttribute("aria-label", "Remove search bar");
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", () => {
+        row.remove();
+        updateSearchControls();
+        renderGuests();
+      });
+      row.appendChild(removeBtn);
+    } else if (index === 0 && removeBtn) {
+      removeBtn.remove();
+    }
+  });
+
+  addSearchBtn.disabled = rows.length >= MAX_SEARCHES;
+  addSearchBtn.textContent = rows.length >= MAX_SEARCHES ? "Maximum 5 Search Bars" : "＋ Add Search Bar";
+  addSearchBtn.style.opacity = rows.length >= MAX_SEARCHES ? ".55" : "1";
+  addSearchBtn.style.cursor = rows.length >= MAX_SEARCHES ? "not-allowed" : "pointer";
+}
+
+searchList.addEventListener("input", renderGuests);
+clearAllBtn.addEventListener("click", () => {
+  searchList.querySelectorAll("input").forEach(input => input.value = "");
+  renderGuests();
+  searchList.querySelector("input")?.focus();
+});
+addSearchBtn.addEventListener("click", () => {
+  if (searchList.querySelectorAll(".search-row").length >= MAX_SEARCHES) return;
+  const row = document.createElement("div");
+  row.className = "search-row";
+  row.innerHTML = '<div class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search another guest..." aria-label="Search another guest"></div>';
+  searchList.appendChild(row);
+  updateSearchControls();
+  row.querySelector("input").focus();
+});
+
+updateSearchControls();
+renderGuests();
+</script>
+</body>
+</html>
